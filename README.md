@@ -4,13 +4,39 @@ A desktop voice assistant in Python. It listens once, transcribes with Google's 
 
 This was my first assistant project: a single-turn listen → parse → act loop, before I knew anything about intent classification.
 
-**[Project page →](https://syeda-duaa.github.io/tools/voice-assistant/)**
-
----
+<p>
+  <a href="https://syeda-duaa.github.io/tools/voice-assistant/"><img alt="Write-up" src="https://img.shields.io/badge/write--up-read%20it-0f766e?style=flat-square"></a>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="SpeechRecognition" src="https://img.shields.io/badge/SpeechRecognition-3.10-4B8BBE?style=flat-square">
+  <img alt="pyttsx3" src="https://img.shields.io/badge/TTS-pyttsx3-6A5ACD?style=flat-square">
+  <a href="https://github.com/syeda-duaa/voice-assistant-in-python/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green?style=flat-square"></a>
+</p>
 
 ## Commands it understands
 
-Say one of these after the greeting:
+```mermaid
+flowchart TD
+  M[Microphone] --> R[sr.Recognizer.listen]
+  R --> G[recognize_google<br/>cloud, needs network]
+  G --> L[lowercase the transcript]
+  L --> K{keyword match}
+  K -->|time| T[datetime.now]
+  K -->|open google| W[webbrowser.open]
+  K -->|search for X| S[Google query URL]
+  K -->|open notepad| N[notepad.exe]
+  K -->|stop| Q[exit]
+  K -->|no match| U[Did not understand]
+  T --> V[pyttsx3 speaks<br/>local OS engine]
+  W --> V
+  S --> V
+  N --> V
+  Q --> V
+  U --> V
+  G -->|UnknownValueError| V
+  G -->|RequestError| V
+
+  style K fill:#0f766e,color:#fff
+```
 
 | You say | It does |
 |---|---|
@@ -25,19 +51,13 @@ Say one of these after the greeting:
 
 ## How it works
 
-```
-microphone ──► SpeechRecognition ──► recognize_google() ──► lowercase string
-                                                                    │
-                                          keyword matching ─────────┤
-                                                                    ▼
-                                             pyttsx3 speaks + webbrowser acts
-```
-
 The dispatch is a chain of `if "phrase" in command` checks, evaluated top to bottom. It is not a classifier and it does not handle paraphrasing: "what's the time" works because it contains "time", but "do you know what hour it is" does not.
 
 **Known limitation, deliberately left visible:** an `else` branch answers *"Sorry, I didn't understand that"* rather than guessing. Given this is keyword matching, guessing would be wrong more often than admitting ignorance.
 
 Error handling covers the two failure modes that actually occur: `UnknownValueError` when the microphone picks up something that isn't speech, and `RequestError` when the recognition API is unreachable. Both speak a message instead of raising a traceback.
+
+**One asymmetry worth knowing:** `pyttsx3` runs locally through the OS speech engine, so it works offline — but `recognize_google` posts audio to Google and needs a connection. Half of this assistant requires the network.
 
 ## Run it
 
@@ -71,21 +91,27 @@ user_name = "Dua"
 ## Notes
 
 - **Single-turn by design.** The script listens once and exits its main block; it is not a continuous wake-word listener. Adding a `while True` wrapper is the obvious next step.
-- **Recognition is cloud-based.** `recognize_google()` sends audio to Google's API and needs an internet connection. Fully offline recognition would mean swapping in Vosk or Whisper.
-- **TTS is local.** `pyttsx3` uses the OS speech engine (SAPI5, NSSpeechSynthesizer, or espeak), so the voice differs by platform.
+- **Recognition is cloud-based.** Fully offline recognition would mean swapping in Vosk or Whisper.
+- **TTS voice differs by platform**, because `pyttsx3` uses SAPI5, NSSpeechSynthesizer, or espeak depending on your OS.
 
 ## Structure
 
 ```
 voice-assistant-in-python/
 ├── README.md
+├── LICENSE
 ├── requirements.txt
 └── voice_assistant.py     # recognizer, TTS engine, command dispatch
 ```
 
 ## Stack
 
-`Python` · `SpeechRecognition` · `pyttsx3` · `webbrowser`
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="SpeechRecognition" src="https://img.shields.io/badge/SpeechRecognition-4B8BBE?style=flat-square">
+  <img alt="pyttsx3" src="https://img.shields.io/badge/pyttsx3-6A5ACD?style=flat-square">
+  <img alt="PyAudio" src="https://img.shields.io/badge/PyAudio-2E7D32?style=flat-square">
+</p>
 
 ## Author
 
